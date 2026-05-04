@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Built Studio Fitness | Elite Membership</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #020617; color: white; }
+        .amber-gradient { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
+        .glass { background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(51, 65, 85, 0.5); }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const BuiltStudio = () => {
+            const [view, setView] = useState('home');
+            const [members, setMembers] = useState([]);
+            const [showModal, setShowModal] = useState(false);
+            const [selectedPlan, setSelectedPlan] = useState(null);
+
+            const ADMIN_PHONE = "918699637369";
+            const ADMIN_EMAIL = "builtstudio.official@gmail.com";
+
+            useEffect(() => {
+                const saved = localStorage.getItem('built_studio_members');
+                if (saved) setMembers(JSON.parse(saved));
+            }, []);
+
+            const calculateExpiry = (days) => {
+                const d = new Date();
+                d.setDate(d.getDate() + days);
+                return d.toISOString().split('T')[0];
+            };
+
+            const handleEnrollment = (e) => {
+                e.preventDefault();
+                const fd = new FormData(e.target);
+                
+                let days = 30;
+                if (selectedPlan.name.includes('Annual')) days = 365 + 60;
+                else if (selectedPlan.name.includes('Half-Yearly')) days = 180;
+                else if (selectedPlan.name.includes('Quarterly')) days = 90;
+
+                const newMember = {
+                    id: Date.now(),
+                    name: fd.get('name'),
+                    age: fd.get('age'),
+                    gender: fd.get('gender'),
+                    phone: fd.get('phone'),
+                    address: fd.get('address'),
+                    plan: selectedPlan.name,
+                    price: selectedPlan.price,
+                    enrollDate: new Date().toISOString().split('T')[0],
+                    expiryDate: calculateExpiry(days)
+                };
+
+                const updatedMembers = [...members, newMember];
+                setMembers(updatedMembers);
+                localStorage.setItem('built_studio_members', JSON.stringify(updatedMembers));
+
+                const message = `*NEW ENROLLMENT - BUILT STUDIO*%0A--------------------------%0A*Name:* ${newMember.name}%0A*Age/Gender:* ${newMember.age}/${newMember.gender}%0A*Plan:* ${newMember.plan}%0A*Contact:* ${newMember.phone}%0A*Address:* ${newMember.address}%0A*Expiry:* ${newMember.expiryDate}`;
+                window.open(`https://wa.me/${ADMIN_PHONE}?text=${message}`);
+                
+                setShowModal(false);
+                alert("Enrollment Successful! Details sent to Admin via WhatsApp.");
+            };
+
+            const getDaysRemaining = (expiry) => {
+                const diff = new Date(expiry) - new Date();
+                return Math.ceil(diff / (1000 * 60 * 60 * 24));
+            };
+
+            return (
+                <div className="min-h-screen pb-20">
+                    <nav className="sticky top-0 z-50 glass px-6 py-4 flex justify-between items-center">
+                        <div className="flex items-center gap-2">
+                            <div className="w-10 h-10 amber-gradient rounded-lg flex items-center justify-center font-black text-black text-xl">B</div>
+                            <span className="font-extrabold text-xl tracking-tighter italic">BUILT STUDIO</span>
+                        </div>
+                        <div className="flex gap-4">
+                            <button onClick={() => setView('home')} className={`font-bold text-sm ${view === 'home' ? 'text-amber-500' : ''}`}>SITE</button>
+                            <button onClick={() => setView('admin')} className={`font-bold text-sm ${view === 'admin' ? 'text-amber-500' : ''}`}>ADMIN</button>
+                        </div>
+                    </nav>
+
+                    {view === 'home' ? (
+                        <div className="max-w-6xl mx-auto px-6">
+                            <section className="py-20 text-center">
+                                <span className="bg-amber-500/20 text-amber-500 px-4 py-1 rounded-full text-xs font-bold uppercase tracking-widest">Flagship Offers Live</span>
+                                <h1 className="text-6xl md:text-8xl font-black mt-6 leading-none italic uppercase">Built <span className="text-amber-500">Different.</span></h1>
+                                <p className="text-slate-400 mt-6 text-lg max-w-xl mx-auto">Your elite fitness transformation starts here. Premium coaching, scientific nutrition, and world-class equipment.</p>
+                            </section>
+
+                            <div className="grid md:grid-cols-3 gap-6">
+                                <div className="glass p-8 rounded-3xl border-2 border-amber-500 relative">
+                                    <div className="absolute -top-4 left-6 bg-amber-500 text-black text-xs font-black px-3 py-1 rounded">MOST POPULAR</div>
+                                    <h2 className="text-2xl font-black mb-4 uppercase italic">Complete Fitness</h2>
+                                    <div className="space-y-4">
+                                        <PlanCard title="Annual (12+2 Free)" price="35,000" onClick={() => {setSelectedPlan({name: 'Complete Fitness Annual', price: '35,000'}); setShowModal(true);}} />
+                                        <PlanCard title="6 Months (6+1 Free)" price="19,999" onClick={() => {setSelectedPlan({name: 'Complete Fitness 6M', price: '19,999'}); setShowModal(true);}} />
+                                        <PlanCard title="3 Months" price="9,999" onClick={() => {setSelectedPlan({name: 'Complete Fitness 3M', price: '9,999'}); setShowModal(true);}} />
+                                    </div>
+                                    <ul className="mt-6 space-y-2 text-sm text-slate-400">
+                                        <li><i className="fa-solid fa-check text-amber-500 mr-2"></i>Personal Training Included</li>
+                                        <li><i className="fa-solid fa-check text-amber-500 mr-2"></i>Customized Diet Plan</li>
+                                        <li><i className="fa-solid fa-check text-amber-500 mr-2"></i>Complete Workout Routine</li>
+                                    </ul>
+                                </div>
+
+                                <div className="glass p-8 rounded-3xl">
+                                    <h2 className="text-2xl font-black mb-4 uppercase italic">Gym Only</h2>
+                                    <div className="space-y-4">
+                                        <PlanCard title="Annual" price="20,000" onClick={() => {set*
